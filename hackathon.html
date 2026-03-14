@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Hackathon Quiz System</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:linear-gradient(120deg,#6dd5ed,#2193b0);
+text-align:center;
+margin:0;
+}
+
+.container{
+width:60%;
+margin:auto;
+background:white;
+padding:25px;
+margin-top:40px;
+border-radius:10px;
+box-shadow:0 0 15px rgba(0,0,0,0.2);
+}
+
+h1{
+color:#2193b0;
+}
+
+button{
+padding:10px 20px;
+font-size:16px;
+background:#28a745;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+margin-top:10px;
+}
+
+button:hover{
+background:#1e7e34;
+}
+
+.quiz{
+display:none;
+}
+
+#certificate{
+display:none;
+border:4px solid #2193b0;
+padding:30px;
+margin-top:20px;
+background:#f9f9f9;
+border-radius:10px;
+}
+
+#timer{
+color:red;
+font-weight:bold;
+}
+
+#progressContainer{
+width:100%;
+background:#ddd;
+height:20px;
+border-radius:10px;
+margin-top:10px;
+}
+
+#progressBar{
+width:0%;
+height:20px;
+background:#28a745;
+border-radius:10px;
+}
+
+/* OPTION GRID */
+
+.options{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+text-align:left;
+width:70%;
+margin:auto;
+margin-top:10px;
+}
+
+/* OPTION CARD */
+
+label{
+background:#e3f2fd;
+padding:12px;
+border-radius:6px;
+cursor:pointer;
+transition:0.3s;
+border:1px solid #90caf9;
+}
+
+label:hover{
+background:#bbdefb;
+transform:scale(1.02);
+}
+
+input[type="radio"]{
+margin-right:8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Hackathon Quiz System</h1>
+
+<!-- START PAGE -->
+
+<div id="start">
+
+<h3>Enter Student Name</h3>
+
+<input type="text" id="studentName" placeholder="Enter your name">
+
+<br><br>
+
+<button onclick="startQuiz()">Start Quiz</button>
+
+</div>
+
+<!-- QUIZ PAGE -->
+
+<div id="quiz" class="quiz">
+
+<h3 id="level"></h3>
+
+<h3 id="timer"></h3>
+
+<div id="progressContainer">
+<div id="progressBar"></div>
+</div>
+
+<h3 id="questionNumber"></h3>
+
+<h2 id="question"></h2>
+
+<form id="quizForm">
+
+<div id="options" class="options"></div>
+
+<br>
+
+<button type="button" onclick="submitAnswer()">Submit Answer</button>
+
+</form>
+
+</div>
+
+<!-- CERTIFICATE -->
+
+<div id="certificate">
+
+<h1>🏆 Certificate of Completion</h1>
+
+<h2 id="certName"></h2>
+
+<p>You successfully completed all 5 levels.</p>
+
+<h3 id="finalScore"></h3>
+
+<button onclick="downloadCertificate()">Download Certificate</button>
+
+</div>
+
+</div>
+
+<script>
+
+let level = 1;
+let questionIndex = 0;
+let score = 0;
+let time = 30;
+let timer;
+
+let questions = [
+
+[
+{q:"HTML stands for?",a:["Hyper Text Markup Language","High Tool Machine","Hyperlinks","None"],c:0},
+{q:"CSS used for?",a:["Structure","Design","Database","Server"],c:1},
+{q:"JavaScript is?",a:["Programming Language","Database","Server","Browser"],c:0},
+{q:"HTML tag for image?",a:["img","pic","src","image"],c:0},
+{q:"HTML tag for link?",a:["a","link","href","url"],c:0}
+],
+
+[
+{q:"CSS stands for?",a:["Creative Style","Cascading Style Sheets","Computer Style","None"],c:1},
+{q:"JS used for?",a:["Interactivity","Cooking","Drawing","Gaming"],c:0},
+{q:"Which is browser?",a:["Chrome","Excel","Word","Paint"],c:0},
+{q:"HTML file extension?",a:[".html",".doc",".jpg",".exe"],c:0},
+{q:"CSS file extension?",a:[".css",".style",".design",".html"],c:0}
+],
+
+[
+{q:"JS variable keyword?",a:["var","loop","class","tag"],c:0},
+{q:"HTML heading tag?",a:["h1","p","img","div"],c:0},
+{q:"JS used inside?",a:["script","style","html","body"],c:0},
+{q:"CSS color property?",a:["color","font","style","paint"],c:0},
+{q:"HTML list tag?",a:["ul","table","div","img"],c:0}
+],
+
+[
+{q:"JS output method?",a:["console.log","print","echo","write"],c:0},
+{q:"HTML paragraph?",a:["p","para","text","line"],c:0},
+{q:"CSS for background?",a:["background","bg","color","image"],c:0},
+{q:"JS used for?",a:["Dynamic Page","Static","Database","Server"],c:0},
+{q:"HTML form tag?",a:["form","input","data","submit"],c:0}
+],
+
+[
+{q:"Which language for styling?",a:["CSS","HTML","JS","Java"],c:0},
+{q:"Which for structure?",a:["HTML","CSS","JS","Python"],c:0},
+{q:"Which for logic?",a:["JS","HTML","CSS","None"],c:0},
+{q:"HTML stands?",a:["Hyper Text Markup Language","Machine","Link","None"],c:0},
+{q:"JS full form?",a:["JavaScript","JavaStyle","JustScript","None"],c:0}
+]
+
+];
+
+function startQuiz(){
+
+let name=document.getElementById("studentName").value;
+
+if(name==""){
+alert("Enter your name");
+return;
+}
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+startTimer();
+loadQuestion();
+
+}
+
+function startTimer(){
+
+timer=setInterval(function(){
+
+time--;
+
+document.getElementById("timer").innerHTML="Time: "+time;
+
+if(time<=0){
+nextQuestion();
+}
+
+},1000);
+
+}
+
+function loadQuestion(){
+
+let q = questions[level-1][questionIndex];
+
+document.getElementById("level").innerHTML="Level "+level;
+
+document.getElementById("questionNumber").innerHTML=
+"Question "+(questionIndex+1)+" of 5";
+
+document.getElementById("question").innerHTML=q.q;
+
+let progress=((level-1)*5 + questionIndex)/25*100;
+
+document.getElementById("progressBar").style.width=progress+"%";
+
+let opt="";
+
+for(let i=0;i<q.a.length;i++){
+
+opt+=`
+<label>
+<input type="radio" name="option" value="${i}">
+${q.a[i]}
+</label>
+`;
+
+}
+
+document.getElementById("options").innerHTML=opt;
+
+}
+
+function submitAnswer(){
+
+let selected=document.querySelector('input[name="option"]:checked');
+
+if(!selected){
+alert("Please select an answer");
+return;
+}
+
+let ans=parseInt(selected.value);
+
+let correct=questions[level-1][questionIndex].c;
+
+if(ans==correct){
+score++;
+}
+
+nextQuestion();
+
+}
+
+function nextQuestion(){
+
+questionIndex++;
+
+time=30;
+
+if(questionIndex>=5){
+
+level++;
+questionIndex=0;
+
+if(level>5){
+
+finishQuiz();
+return;
+
+}
+
+alert("🎉 Congratulations! Welcome to Level "+level);
+
+}
+
+loadQuestion();
+
+}
+
+function finishQuiz(){
+
+clearInterval(timer);
+
+document.getElementById("quiz").style.display="none";
+
+document.getElementById("certificate").style.display="block";
+
+let name=document.getElementById("studentName").value;
+
+document.getElementById("certName").innerHTML="Student: "+name;
+
+document.getElementById("finalScore").innerHTML="Score: "+score+" / 25";
+
+document.getElementById("progressBar").style.width="100%";
+
+}
+
+function downloadCertificate(){
+
+window.print();
+
+}
+
+</script>
+
+</body>
+</html>
